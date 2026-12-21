@@ -1,0 +1,25 @@
+# Build & dependencies
+target/
+build/
+out/
+node_modules/
+.gradle/
+*.class
+*.jar
+*.war
+*.ear
+
+# Env & secrets
+.env
+*.local
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+
+# Logs & coverage
+*.log
+jacoco/

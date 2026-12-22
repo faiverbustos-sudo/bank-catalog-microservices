@@ -1,73 +1,69 @@
 services:
-  products-db:
+  postgres-products:
     image: postgres:16-alpine
-    container_name: products-db
     environment:
-      POSTGRES_DB: ${PRODUCTS_DB_NAME:-products_db}
-      POSTGRES_USER: ${PRODUCTS_DB_USER:-products_user}
-      POSTGRES_PASSWORD: ${PRODUCTS_DB_PASSWORD:-change_me_products}
+      POSTGRES_DB: products_db
+      POSTGRES_USER: products_user
+      POSTGRES_PASSWORD: products_password
     ports:
       - "5433:5432"
-    volumes:
-      - products_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${PRODUCTS_DB_USER:-products_user} -d ${PRODUCTS_DB_NAME:-products_db}"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U products_user -d products_db"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
-  applications-db:
+  postgres-applications:
     image: postgres:16-alpine
-    container_name: applications-db
     environment:
-      POSTGRES_DB: ${APPLICATIONS_DB_NAME:-applications_db}
-      POSTGRES_USER: ${APPLICATIONS_DB_USER:-applications_user}
-      POSTGRES_PASSWORD: ${APPLICATIONS_DB_PASSWORD:-change_me_applications}
+      POSTGRES_DB: applications_db
+      POSTGRES_USER: applications_user
+      POSTGRES_PASSWORD: applications_password
     ports:
       - "5434:5432"
-    volumes:
-      - applications_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${APPLICATIONS_DB_USER:-applications_user} -d ${APPLICATIONS_DB_NAME:-applications_db}"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U applications_user -d applications_db"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
-    container_name: rabbitmq
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-bank_user}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change_me_rabbit}
+      RABBITMQ_DEFAULT_USER: bank_user
+      RABBITMQ_DEFAULT_PASS: change_me_rabbit
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
     ports:
       - "5672:5672"
       - "15672:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    
 
   products-service:
     build:
       context: ./products-service
-      dockerfile: Dockerfile
-    container_name: products-service
     environment:
       SERVER_PORT: 8081
-      SPRING_DATASOURCE_URL: jdbc:postgresql://products-db:5432/${PRODUCTS_DB_NAME:-products_db}
-      SPRING_DATASOURCE_USERNAME: ${PRODUCTS_DB_USER:-products_user}
-      SPRING_DATASOURCE_PASSWORD: ${PRODUCTS_DB_PASSWORD:-change_me_products}
-      SPRING_RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
-      SPRING_RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
-      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-bank_user}
-      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-change_me_rabbit}
-      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-bank.events.exchange}
-      RABBITMQ_ROUTING_KEY: ${RABBITMQ_ROUTING_KEY:-product.deactivated}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-products:5432/products_db
+      SPRING_DATASOURCE_USERNAME: products_user
+      SPRING_DATASOURCE_PASSWORD: products_password
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      APP_RABBITMQ_EXCHANGE: bank.events
+      APP_RABBITMQ_ROUTING_KEY: product.deactivated
+      SPRING_RABBITMQ_USERNAME: bank_user
+      SPRING_RABBITMQ_PASSWORD: change_me_rabbit
+      RABBITMQ_DEFAULT_USER: bank_user
+      RABBITMQ_DEFAULT_PASS: change_me_rabbit
     ports:
-      - "${PRODUCTS_SERVICE_PORT:-8081}:8081"
+      - "8081:8081"
     depends_on:
-      products-db:
+      postgres-products:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -75,31 +71,30 @@ services:
   applications-service:
     build:
       context: ./applications-service
-      dockerfile: Dockerfile
-    container_name: applications-service
     environment:
       SERVER_PORT: 8082
-      SPRING_DATASOURCE_URL: jdbc:postgresql://applications-db:5432/${APPLICATIONS_DB_NAME:-applications_db}
-      SPRING_DATASOURCE_USERNAME: ${APPLICATIONS_DB_USER:-applications_user}
-      SPRING_DATASOURCE_PASSWORD: ${APPLICATIONS_DB_PASSWORD:-change_me_applications}
-      SPRING_RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
-      SPRING_RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
-      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-bank_user}
-      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-change_me_rabbit}
-      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-bank.events.exchange}
-      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-applications.product-deactivated.queue}
-      RABBITMQ_ROUTING_KEY: ${RABBITMQ_ROUTING_KEY:-product.deactivated}
-      PRODUCTS_SERVICE_URL: http://products-service:8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-applications:5432/applications_db
+      SPRING_DATASOURCE_USERNAME: applications_user
+      SPRING_DATASOURCE_PASSWORD: applications_password
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      APP_PRODUCTS_SERVICE_BASE_URL: http://products-service:8081
+      APP_RABBITMQ_EXCHANGE: bank.events
+      APP_RABBITMQ_QUEUE: applications.product-deactivated.queue
+      APP_RABBITMQ_ROUTING_KEY: product.deactivated
+      SPRING_RABBITMQ_USERNAME: bank_user
+      SPRING_RABBITMQ_PASSWORD: change_me_rabbit
+      RABBITMQ_DEFAULT_USER: bank_user
+      RABBITMQ_DEFAULT_PASS: change_me_rabbit
     ports:
-      - "${APPLICATIONS_SERVICE_PORT:-8082}:8082"
+      - "8082:8082"
     depends_on:
-      applications-db:
+      postgres-applications:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
       products-service:
         condition: service_started
-
+        
 volumes:
-  products_db_data:
-  applications_db_data:
+  rabbitmq_data:

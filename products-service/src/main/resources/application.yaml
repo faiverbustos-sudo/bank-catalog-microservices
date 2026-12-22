@@ -1,27 +1,25 @@
+server:
+  port: ${SERVER_PORT:8081}
+
 spring:
   application:
     name: products-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/products_db}
+    username: ${SPRING_DATASOURCE_USERNAME:products_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:products_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:bank_user}
+    password: ${SPRING_RABBITMQ_PASSWORD:change_me_rabbit}
 
-    server:
-      port: ${SERVER_PORT:8081}
-
-    spring:
-      datasource:
-        url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/products_db}
-        username: ${SPRING_DATASOURCE_USERNAME:products_user}
-        password: ${SPRING_DATASOURCE_PASSWORD:change_me_products}
-      jpa:
-        hibernate:
-          ddl-auto: validate
-      flyway:
-        enabled: true
-      rabbitmq:
-        host: ${SPRING_RABBITMQ_HOST:localhost}
-        port: ${SPRING_RABBITMQ_PORT:5672}
-        username: ${SPRING_RABBITMQ_USERNAME:bank_user}
-        password: ${SPRING_RABBITMQ_PASSWORD:change_me_rabbit}
-
-    app:
-      rabbitmq:
-        exchange: ${RABBITMQ_EXCHANGE:bank.events.exchange}
-        routing-key: ${RABBITMQ_ROUTING_KEY:product.deactivated}
+app:
+  rabbitmq:
+    exchange: ${APP_RABBITMQ_EXCHANGE:bank.events}
+    routing-key: ${APP_RABBITMQ_ROUTING_KEY:product.deactivated}

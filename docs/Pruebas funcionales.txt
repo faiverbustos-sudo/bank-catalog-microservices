@@ -1,0 +1,154 @@
+# MICROSERVICIO DE PRODUCTOS
+
+# 1. Crear producto válido en COP
+curl -i -X POST http://localhost:8081/api/v1/products \
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": "CTA-001",
+    "name": "Cuenta Ahorros Tradicional",
+    "type": "SAVINGS_ACCOUNT",
+    "description": "Cuenta de ahorros en pesos",
+    "annualInterestRate": 4.5,
+    "minOpeningAmount": 50000,
+    "currency": "COP"
+  }'
+
+# 2. Probar regla de negocio: USD en tarjeta de crédito (debe fallar con 400/422)
+curl -i -X POST http://localhost:8081/api/v1/products \
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": "TC-USD-01",
+    "name": "Tarjeta USD",
+    "type": "CREDIT_CARD",
+    "description": "No permitida en USD",
+    "annualInterestRate": 25.0,
+    "minOpeningAmount": 0,
+    "currency": "USD"
+  }'
+
+# 3. Consultar por código
+curl -i http://localhost:8081/api/v1/products/CTA-001
+
+# 4. Listar con paginación y filtros
+curl -i "http://localhost:8081/api/v1/products?type=SAVINGS_ACCOUNT&status=ACTIVE&minRate=0&maxRate=10&page=0&size=10"
+
+# 5. Actualizar producto activo (manteniendo el código CTA-001)
+curl -i -X PUT http://localhost:8081/api/v1/products/CTA-001 \
+  -H "Content-Type: application/json" \
+  -d '{
+	"code": "CTA-001",
+    "name": "Cuenta Ahorros Plus",
+    "type": "SAVINGS_ACCOUNT",
+    "description": "Actualizada",
+    "annualInterestRate": 5.2,
+    "minOpeningAmount": 100000,
+    "currency": "COP"
+  }'
+
+# 6. Desactivar producto (debe quedar INACTIVE y no borrarse)
+curl -i -X PATCH http://localhost:8081/api/v1/products/CTA-001/deactivate
+
+# 7. Intentar actualizar producto inactivo (debe fallar con 409/422/400)
+curl -i -X PUT http://localhost:8081/api/v1/products/CTA-001 \
+  -H "Content-Type: application/json" \
+  -d '{
+	"code": "CTA-001",
+    "name": "Intento sobre inactivo",
+    "type": "SAVINGS_ACCOUNT",
+    "description": "No debe permitirse",
+    "annualInterestRate": 6.0,
+    "minimumOpeningAmount": 100000,
+    "currency": "COP"
+  }'
+
+# 8. Confirmar en BD que el registro sigue existiendo y su estado es inactivo
+docker compose exec postgres-products psql -U products_user -d products_db \
+  -c "SELECT code, name, status, annual_interest_rate, min_opening_amount, currency FROM products WHERE code = 'CTA-001';"
+
+#MICROSERVICIO DE SOLICITUDES
+
+# 1. Crear producto activo de prueba
+curl -s -X POST http://localhost:8081/api/v1/products \
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": "CTA-002",
+    "name": "Cuenta Corriente Activa",
+    "type": "SAVINGS_ACCOUNT",
+    "description": "Producto activo para pruebas de solicitudes",
+    "annualInterestRate": 2.0,
+    "minimumOpeningAmount": 100000,
+    "currency": "COP"
+  }'
+
+# 2. Solicitud válida -> debe quedar PENDING (guarda el id devuelto)
+curl -i -X POST http://localhost:8082/api/v1/applications \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerDocument": "1001234567",
+    "productCode": "CTA-002",
+    "initialAmount": 250000,
+    "currency": "COP"
+  }'
+
+# 3. Duplicada pendiente del mismo cliente y producto -> debe fallar/rechazar
+curl -i -X POST http://localhost:8082/api/v1/applications \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerDocument": "1001234567",
+    "productCode": "CTA-002",
+    "initialAmount": 250000,
+    "currency": "COP"
+  }'
+
+# 4. Solicitud con moneda distinta o monto insuficiente -> debe quedar REJECTED con motivo
+curl -i -X POST http://localhost:8082/api/v1/applications \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerDocument": "1001234568",
+    "productCode": "CTA-002",
+    "initialAmount": 10000,
+    "currency": "USD"
+  }'
+
+# 5. Consultar por ID y listar por cliente (reemplaza {id} por el ID creado)
+curl -s http://localhost:8082/api/v1/applications/{id}
+curl -s "http://localhost:8082/api/v1/applications?customerDocument=1001234567"
+
+# 6. Aprobar solicitud pendiente
+curl -i -X PATCH http://localhost:8082/api/v1/applications/{id}/approve
+
+
+# RESILIENCIA Y COMUNICACIÓN ASINCRÓNICA CON RABBITMQ
+docker compose stop products-service
+
+curl -i -X POST http://localhost:8082/api/v1/applications \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerDocument": "1001234599",
+    "productCode": "CTA-002",
+    "initialAmount": 250000,
+    "currency": "COP"
+  }'
+
+docker compose start products-service
+
+# Crear una solicitud pendiente adicional para CTA-002
+curl -s -X POST http://localhost:8082/api/v1/applications \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerDocument": "1001234570",
+    "productCode": "CTA-002",
+    "initialAmount": 250000,
+    "currency": "COP"
+  }'
+
+# Desactivar CTA-002 (debe publicar el evento en RabbitMQ)
+curl -i -X PATCH http://localhost:8081/api/v1/products/CTA-002/deactivate
+
+# Dar un par de segundos para el consumo asíncrono y revisar solicitudes
+sleep 2
+curl -s "http://localhost:8082/api/v1/applications?customerDocument=1001234570"
+
+# Confirmar en BD que quedó rechazada con el motivo esperado
+docker compose exec postgres-applications psql -U applications_user -d applications_db \
+  -c "SELECT id, customer_document, product_code, status, rejection_reason FROM applications WHERE product_code = 'CTA-002';"

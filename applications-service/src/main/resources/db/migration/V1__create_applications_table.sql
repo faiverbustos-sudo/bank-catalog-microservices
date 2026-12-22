@@ -12,3 +12,12 @@ CREATE TABLE applications (
 
 CREATE INDEX idx_applications_customer_product_status
     ON applications (customer_document, product_code, status);
+
+CREATE INDEX idx_applications_product_status
+    ON applications (product_code, status);
+
+CREATE TABLE processed_events (
+    event_id UUID PRIMARY KEY,
+    event_type VARCHAR(60) NOT NULL,
+    processed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

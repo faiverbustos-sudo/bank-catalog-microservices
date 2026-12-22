@@ -1,3 +1,27 @@
 spring:
   application:
     name: products-service
+
+    server:
+      port: ${SERVER_PORT:8081}
+
+    spring:
+      datasource:
+        url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/products_db}
+        username: ${SPRING_DATASOURCE_USERNAME:products_user}
+        password: ${SPRING_DATASOURCE_PASSWORD:change_me_products}
+      jpa:
+        hibernate:
+          ddl-auto: validate
+      flyway:
+        enabled: true
+      rabbitmq:
+        host: ${SPRING_RABBITMQ_HOST:localhost}
+        port: ${SPRING_RABBITMQ_PORT:5672}
+        username: ${SPRING_RABBITMQ_USERNAME:bank_user}
+        password: ${SPRING_RABBITMQ_PASSWORD:change_me_rabbit}
+
+    app:
+      rabbitmq:
+        exchange: ${RABBITMQ_EXCHANGE:bank.events.exchange}
+        routing-key: ${RABBITMQ_ROUTING_KEY:product.deactivated}

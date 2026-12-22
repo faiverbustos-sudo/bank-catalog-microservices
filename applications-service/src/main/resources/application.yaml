@@ -19,7 +19,7 @@ spring:
 
 app:
   products-service:
-    base-url: ${PRODUCTS_SERVICE_URL:http://localhost:8081}
+    base-url: ${APP_PRODUCTS_SERVICE_BASE_URL:http://localhost:8081}
   rabbitmq:
     exchange: ${APP_RABBITMQ_EXCHANGE:bank.events}
     queue: ${APP_RABBITMQ_QUEUE:applications.product-deactivated.queue}

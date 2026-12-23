@@ -1,10 +1,11 @@
-<header class="topbar">
-  <h1>Banking Microservices</h1>
-  <nav>
-    <a routerLink="/products" routerLinkActive="active">Catálogo de Productos</a>
-    <a routerLink="/applications" routerLinkActive="active">Solicitudes</a>
+<mat-toolbar color="primary" class="topbar">
+  <a mat-button routerLink="/" class="brand">Banking Microservices</a>
+  <nav class="nav-links">
+    <a mat-button routerLink="/products" routerLinkActive="active-link">Catálogo</a>
+    <a mat-button routerLink="/applications" routerLinkActive="active-link">Solicitudes</a>
   </nav>
-</header>
+</mat-toolbar>
+
 <main class="container">
   <router-outlet></router-outlet>
 </main>

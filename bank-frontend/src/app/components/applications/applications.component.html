@@ -1,82 +1,130 @@
-<section class="card">
-  <h2>Nueva Solicitud de Producto</h2>
+<mat-card class="block">
+  <mat-card-header>
+    <mat-card-title>Nueva Solicitud de Producto</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <form (ngSubmit)="submitApplication()" class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Documento del Cliente</mat-label>
+        <input matInput name="customerDocument" [(ngModel)]="form.customerDocument" required />
+      </mat-form-field>
 
-  <div *ngIf="message" class="alert success">{{ message }}</div>
-  <div *ngIf="error" class="alert error">{{ error }}</div>
+      <mat-form-field appearance="outline">
+        <mat-label>Producto Activo</mat-label>
+        <mat-select name="productCode" [(ngModel)]="form.productCode" required>
+          <mat-option value="" disabled>Seleccione un producto...</mat-option>
+          <mat-option *ngFor="let p of activeProducts" [value]="p.code">
+            {{ p.code }} — {{ p.name }} ({{ p.currency }})
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
 
-  <form (ngSubmit)="submitApplication()" class="grid-form">
-    <label>
-      Documento del Cliente
-      <input name="customerDocument" [(ngModel)]="form.customerDocument" required placeholder="1001234567" />
-    </label>
-    <label>
-      Producto
-      <select name="productCode" [(ngModel)]="form.productCode" required>
-        <option value="" disabled>Seleccione un producto...</option>
-        <option *ngFor="let p of activeProducts" [value]="p.code">
-          {{ p.code }} — {{ p.name }} ({{ p.currency }})
-        </option>
-      </select>
-    </label>
-    <label>
-      Monto Inicial
-      <input type="number" name="initialAmount" [(ngModel)]="form.initialAmount" required />
-    </label>
-    <label>
-      Moneda
-      <select name="currency" [(ngModel)]="form.currency" required>
-        <option value="COP">COP</option>
-        <option value="USD">USD</option>
-      </select>
-    </label>
-    <div class="actions full-width">
-      <button type="submit">Enviar Solicitud</button>
+      <mat-form-field appearance="outline">
+        <mat-label>Monto Inicial</mat-label>
+        <input matInput type="number" name="initialAmount" [(ngModel)]="form.initialAmount" required />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Moneda</mat-label>
+        <mat-select name="currency" [(ngModel)]="form.currency" required>
+          <mat-option value="COP">COP</mat-option>
+          <mat-option value="USD">USD</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <div class="actions span-2">
+        <button mat-flat-button color="primary" type="submit">Enviar Solicitud</button>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>
+
+<mat-card class="block">
+  <mat-card-header>
+    <mat-card-title>Lista de Solicitudes</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="filters">
+      <mat-form-field appearance="outline">
+        <mat-label>Filtrar por documento</mat-label>
+        <input
+          matInput
+          [(ngModel)]="filterDocument"
+          (keyup.enter)="loadApplications()"
+          placeholder="Ej. 1001234567"
+        />
+      </mat-form-field>
+
+      <button mat-stroked-button (click)="loadApplications()">Buscar</button>
+      <button
+        mat-button
+        *ngIf="filterDocument"
+        (click)="filterDocument = ''; loadApplications()"
+      >
+        Limpiar
+      </button>
     </div>
-  </form>
-</section>
 
-<section class="card">
-  <h2>Lista de Solicitudes</h2>
-  <div class="filters">
-    <input
-      placeholder="Filtrar por documento..."
-      [(ngModel)]="filterDocument"
-      (keyup.enter)="loadApplications()"
-    />
-    <button (click)="loadApplications()">Buscar</button>
-  </div>
+    <table mat-table [dataSource]="applications" class="mat-elevation-z0 full-table">
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef>ID</th>
+        <td mat-cell *matCellDef="let a">{{ a.id }}</td>
+      </ng-container>
 
-  <table>
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Documento</th>
-        <th>Producto</th>
-        <th>Monto</th>
-        <th>Moneda</th>
-        <th>Estado</th>
-        <th>Motivo Rechazo</th>
-        <th>Acciones</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr *ngFor="let a of applications">
-        <td>{{ a.id }}</td>
-        <td>{{ a.customerDocument }}</td>
-        <td><strong>{{ a.productCode }}</strong></td>
-        <td>{{ a.initialAmount | number }}</td>
-        <td>{{ a.currency }}</td>
-        <td>
-          <span class="badge" [class.inactive]="a.status === 'REJECTED'">{{ a.status }}</span>
+      <ng-container matColumnDef="customerDocument">
+        <th mat-header-cell *matHeaderCellDef>Documento</th>
+        <td mat-cell *matCellDef="let a">{{ a.customerDocument }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="productCode">
+        <th mat-header-cell *matHeaderCellDef>Producto</th>
+        <td mat-cell *matCellDef="let a"><strong>{{ a.productCode }}</strong></td>
+      </ng-container>
+
+      <ng-container matColumnDef="initialAmount">
+        <th mat-header-cell *matHeaderCellDef>Monto</th>
+        <td mat-cell *matCellDef="let a">{{ a.initialAmount | number }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="currency">
+        <th mat-header-cell *matHeaderCellDef>Moneda</th>
+        <td mat-cell *matCellDef="let a">{{ a.currency }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Estado</th>
+        <td mat-cell *matCellDef="let a">
+          <mat-chip [highlighted]="a.status === 'APPROVED'">{{ a.status }}</mat-chip>
         </td>
-        <td>{{ a.rejectionReason || '-' }}</td>
-        <td>
-          <button (click)="approve(a.id)" [disabled]="a.status !== 'PENDING'">Aprobar</button>
+      </ng-container>
+
+      <ng-container matColumnDef="rejectionReason">
+        <th mat-header-cell *matHeaderCellDef>Motivo Rechazo</th>
+        <td mat-cell *matCellDef="let a">{{ a.rejectionReason || '-' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Acciones</th>
+        <td mat-cell *matCellDef="let a">
+          <button
+            mat-flat-button
+            color="primary"
+            (click)="approve(a.id)"
+            [disabled]="a.status !== 'PENDING'"
+          >
+            Aprobar
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell empty-cell" [attr.colspan]="displayedColumns.length">
+          No hay solicitudes registradas.
         </td>
       </tr>
-      <tr *ngIf="applications.length === 0">
-        <td colspan="8" style="text-align: center;">No hay solicitudes registradas.</td>
-      </tr>
-    </tbody>
-  </table>
-</section>
+    </table>
+  </mat-card-content>
+</mat-card>

@@ -1,0 +1,31 @@
+.block {
+  margin-bottom: 1.5rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.span-2 {
+  grid-column: 1 / -1;
+}
+
+.actions,
+.filters {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.full-table {
+  width: 100%;
+}
+
+.empty-cell {
+  text-align: center;
+  padding: 1.25rem;
+}

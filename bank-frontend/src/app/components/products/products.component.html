@@ -1,97 +1,130 @@
-<section class="card">
-  <h2>{{ isEditing ? 'Editar Producto' : 'Registrar Producto' }}</h2>
+<mat-card class="block">
+  <mat-card-header>
+    <mat-card-title>{{ isEditing ? 'Editar Producto' : 'Registrar Producto' }}</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <form (ngSubmit)="saveProduct()" class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Código</mat-label>
+        <input matInput name="code" [(ngModel)]="form.code" [readonly]="isEditing" required />
+      </mat-form-field>
 
-  <div *ngIf="message" class="alert success">{{ message }}</div>
-  <div *ngIf="error" class="alert error">{{ error }}</div>
+      <mat-form-field appearance="outline">
+        <mat-label>Nombre</mat-label>
+        <input matInput name="name" [(ngModel)]="form.name" required />
+      </mat-form-field>
 
-  <form (ngSubmit)="saveProduct()" class="grid-form">
-    <label>
-      Código
-      <input name="code" [(ngModel)]="form.code" [readonly]="isEditing" required placeholder="CTA-001" />
-    </label>
-    <label>
-      Nombre
-      <input name="name" [(ngModel)]="form.name" required placeholder="Cuenta Ahorros Tradicional" />
-    </label>
-    <label>
-      Tipo
-      <select name="type" [(ngModel)]="form.type" required>
-        <option *ngFor="let t of productTypes" [value]="t.value">{{ t.label }}</option>
-      </select>
-    </label>
-    <label>
-      Moneda
-      <select name="currency" [(ngModel)]="form.currency" required>
-        <option value="COP">COP</option>
-        <option value="USD">USD</option>
-      </select>
-    </label>
-    <label>
-      Tasa Anual (%)
-      <input type="number" step="0.1" name="annualInterestRate" [(ngModel)]="form.annualInterestRate" required />
-    </label>
-    <label>
-      Monto Mínimo Apertura
-      <input type="number" name="minOpeningAmount" [(ngModel)]="form.minOpeningAmount" required />
-    </label>
-    <label class="full-width">
-      Descripción
-      <input name="description" [(ngModel)]="form.description" required />
-    </label>
-    <div class="actions full-width">
-      <button type="submit">{{ isEditing ? 'Actualizar' : 'Crear Producto' }}</button>
-      <button type="button" class="secondary" *ngIf="isEditing" (click)="resetForm()">Cancelar</button>
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo</mat-label>
+        <mat-select name="type" [(ngModel)]="form.type" required>
+          <mat-option *ngFor="let t of productTypes" [value]="t.value">{{ t.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Moneda</mat-label>
+        <mat-select name="currency" [(ngModel)]="form.currency" required>
+          <mat-option value="COP">COP</mat-option>
+          <mat-option value="USD">USD</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Tasa Anual (%)</mat-label>
+        <input matInput type="number" step="0.1" name="annualInterestRate" [(ngModel)]="form.annualInterestRate" required />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Monto Mínimo</mat-label>
+        <input matInput type="number" name="minOpeningAmount" [(ngModel)]="form.minOpeningAmount" required />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="span-2">
+        <mat-label>Descripción</mat-label>
+        <input matInput name="description" [(ngModel)]="form.description" required />
+      </mat-form-field>
+
+      <div class="actions span-2">
+        <button mat-flat-button color="primary" type="submit">
+          {{ isEditing ? 'Actualizar' : 'Crear Producto' }}
+        </button>
+        <button mat-stroked-button type="button" *ngIf="isEditing" (click)="resetForm()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>
+
+<mat-card class="block">
+  <mat-card-header>
+    <mat-card-title>Catálogo de Productos</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="filters">
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo</mat-label>
+        <mat-select [(ngModel)]="filter.type" (selectionChange)="loadProducts()">
+          <mat-option value="">Todos</mat-option>
+          <mat-option *ngFor="let t of productTypes" [value]="t.value">{{ t.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Estado</mat-label>
+        <mat-select [(ngModel)]="filter.status" (selectionChange)="loadProducts()">
+          <mat-option value="">Todos</mat-option>
+          <mat-option value="ACTIVE">ACTIVE</mat-option>
+          <mat-option value="INACTIVE">INACTIVE</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <button mat-stroked-button (click)="loadProducts()">Refrescar</button>
     </div>
-  </form>
-</section>
 
-<section class="card">
-  <h2>Catálogo de Productos</h2>
-  <div class="filters">
-    <select [(ngModel)]="filter.type" (change)="loadProducts()">
-      <option value="">Todos los tipos</option>
-      <option *ngFor="let t of productTypes" [value]="t.value">{{ t.label }}</option>
-    </select>
-    <select [(ngModel)]="filter.status" (change)="loadProducts()">
-      <option value="">Todos los estados</option>
-      <option value="ACTIVE">ACTIVE</option>
-      <option value="INACTIVE">INACTIVE</option>
-    </select>
-    <button (click)="loadProducts()">Buscar</button>
-  </div>
+    <table mat-table [dataSource]="products" class="mat-elevation-z0 full-table">
+      <ng-container matColumnDef="code">
+        <th mat-header-cell *matHeaderCellDef>Código</th>
+        <td mat-cell *matCellDef="let p"><strong>{{ p.code }}</strong></td>
+      </ng-container>
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let p">{{ p.name }}</td>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>Tipo</th>
+        <td mat-cell *matCellDef="let p">{{ p.type }}</td>
+      </ng-container>
+      <ng-container matColumnDef="rate">
+        <th mat-header-cell *matHeaderCellDef>Tasa</th>
+        <td mat-cell *matCellDef="let p">{{ p.annualInterestRate }}%</td>
+      </ng-container>
+      <ng-container matColumnDef="minAmount">
+        <th mat-header-cell *matHeaderCellDef>Monto Mín.</th>
+        <td mat-cell *matCellDef="let p">{{ p.minOpeningAmount | number }}</td>
+      </ng-container>
+      <ng-container matColumnDef="currency">
+        <th mat-header-cell *matHeaderCellDef>Moneda</th>
+        <td mat-cell *matCellDef="let p">{{ p.currency }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Estado</th>
+        <td mat-cell *matCellDef="let p">
+          <mat-chip [highlighted]="p.status === 'ACTIVE'">{{ p.status }}</mat-chip>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Acciones</th>
+        <td mat-cell *matCellDef="let p" class="row-actions">
+          <button mat-button (click)="editProduct(p)" [disabled]="p.status === 'INACTIVE'">Editar</button>
+          <button mat-button color="warn" (click)="deactivateProduct(p.code)" [disabled]="p.status === 'INACTIVE'">
+            Desactivar
+          </button>
+        </td>
+      </ng-container>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Código</th>
-        <th>Nombre</th>
-        <th>Tipo</th>
-        <th>Tasa (%)</th>
-        <th>Monto Mín.</th>
-        <th>Moneda</th>
-        <th>Estado</th>
-        <th>Acciones</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr *ngFor="let p of products">
-        <td><strong>{{ p.code }}</strong></td>
-        <td>{{ p.name }}</td>
-        <td>{{ p.type }}</td>
-        <td>{{ p.annualInterestRate }}%</td>
-        <td>{{ p.minOpeningAmount | number }}</td>
-        <td>{{ p.currency }}</td>
-        <td>
-          <span class="badge" [class.inactive]="p.status === 'INACTIVE'">{{ p.status }}</span>
-        </td>
-        <td class="row-actions">
-          <button class="secondary" (click)="editProduct(p)" [disabled]="p.status === 'INACTIVE'">Editar</button>
-          <button class="danger" (click)="deactivateProduct(p.code)" [disabled]="p.status === 'INACTIVE'">Desactivar</button>
-        </td>
-      </tr>
-      <tr *ngIf="products.length === 0">
-        <td colspan="8" style="text-align: center;">No hay productos registrados.</td>
-      </tr>
-    </tbody>
-  </table>
-</section>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+  </mat-card-content>
+</mat-card>

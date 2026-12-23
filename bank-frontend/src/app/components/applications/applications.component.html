@@ -1,0 +1,82 @@
+<section class="card">
+  <h2>Nueva Solicitud de Producto</h2>
+
+  <div *ngIf="message" class="alert success">{{ message }}</div>
+  <div *ngIf="error" class="alert error">{{ error }}</div>
+
+  <form (ngSubmit)="submitApplication()" class="grid-form">
+    <label>
+      Documento del Cliente
+      <input name="customerDocument" [(ngModel)]="form.customerDocument" required placeholder="1001234567" />
+    </label>
+    <label>
+      Producto
+      <select name="productCode" [(ngModel)]="form.productCode" required>
+        <option value="" disabled>Seleccione un producto...</option>
+        <option *ngFor="let p of activeProducts" [value]="p.code">
+          {{ p.code }} — {{ p.name }} ({{ p.currency }})
+        </option>
+      </select>
+    </label>
+    <label>
+      Monto Inicial
+      <input type="number" name="initialAmount" [(ngModel)]="form.initialAmount" required />
+    </label>
+    <label>
+      Moneda
+      <select name="currency" [(ngModel)]="form.currency" required>
+        <option value="COP">COP</option>
+        <option value="USD">USD</option>
+      </select>
+    </label>
+    <div class="actions full-width">
+      <button type="submit">Enviar Solicitud</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Lista de Solicitudes</h2>
+  <div class="filters">
+    <input
+      placeholder="Filtrar por documento..."
+      [(ngModel)]="filterDocument"
+      (keyup.enter)="loadApplications()"
+    />
+    <button (click)="loadApplications()">Buscar</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Documento</th>
+        <th>Producto</th>
+        <th>Monto</th>
+        <th>Moneda</th>
+        <th>Estado</th>
+        <th>Motivo Rechazo</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let a of applications">
+        <td>{{ a.id }}</td>
+        <td>{{ a.customerDocument }}</td>
+        <td><strong>{{ a.productCode }}</strong></td>
+        <td>{{ a.initialAmount | number }}</td>
+        <td>{{ a.currency }}</td>
+        <td>
+          <span class="badge" [class.inactive]="a.status === 'REJECTED'">{{ a.status }}</span>
+        </td>
+        <td>{{ a.rejectionReason || '-' }}</td>
+        <td>
+          <button (click)="approve(a.id)" [disabled]="a.status !== 'PENDING'">Aprobar</button>
+        </td>
+      </tr>
+      <tr *ngIf="applications.length === 0">
+        <td colspan="8" style="text-align: center;">No hay solicitudes registradas.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>

@@ -1,0 +1,97 @@
+<section class="card">
+  <h2>{{ isEditing ? 'Editar Producto' : 'Registrar Producto' }}</h2>
+
+  <div *ngIf="message" class="alert success">{{ message }}</div>
+  <div *ngIf="error" class="alert error">{{ error }}</div>
+
+  <form (ngSubmit)="saveProduct()" class="grid-form">
+    <label>
+      Código
+      <input name="code" [(ngModel)]="form.code" [readonly]="isEditing" required placeholder="CTA-001" />
+    </label>
+    <label>
+      Nombre
+      <input name="name" [(ngModel)]="form.name" required placeholder="Cuenta Ahorros Tradicional" />
+    </label>
+    <label>
+      Tipo
+      <select name="type" [(ngModel)]="form.type" required>
+        <option *ngFor="let t of productTypes" [value]="t.value">{{ t.label }}</option>
+      </select>
+    </label>
+    <label>
+      Moneda
+      <select name="currency" [(ngModel)]="form.currency" required>
+        <option value="COP">COP</option>
+        <option value="USD">USD</option>
+      </select>
+    </label>
+    <label>
+      Tasa Anual (%)
+      <input type="number" step="0.1" name="annualInterestRate" [(ngModel)]="form.annualInterestRate" required />
+    </label>
+    <label>
+      Monto Mínimo Apertura
+      <input type="number" name="minOpeningAmount" [(ngModel)]="form.minOpeningAmount" required />
+    </label>
+    <label class="full-width">
+      Descripción
+      <input name="description" [(ngModel)]="form.description" required />
+    </label>
+    <div class="actions full-width">
+      <button type="submit">{{ isEditing ? 'Actualizar' : 'Crear Producto' }}</button>
+      <button type="button" class="secondary" *ngIf="isEditing" (click)="resetForm()">Cancelar</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Catálogo de Productos</h2>
+  <div class="filters">
+    <select [(ngModel)]="filter.type" (change)="loadProducts()">
+      <option value="">Todos los tipos</option>
+      <option *ngFor="let t of productTypes" [value]="t.value">{{ t.label }}</option>
+    </select>
+    <select [(ngModel)]="filter.status" (change)="loadProducts()">
+      <option value="">Todos los estados</option>
+      <option value="ACTIVE">ACTIVE</option>
+      <option value="INACTIVE">INACTIVE</option>
+    </select>
+    <button (click)="loadProducts()">Buscar</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Nombre</th>
+        <th>Tipo</th>
+        <th>Tasa (%)</th>
+        <th>Monto Mín.</th>
+        <th>Moneda</th>
+        <th>Estado</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let p of products">
+        <td><strong>{{ p.code }}</strong></td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.type }}</td>
+        <td>{{ p.annualInterestRate }}%</td>
+        <td>{{ p.minOpeningAmount | number }}</td>
+        <td>{{ p.currency }}</td>
+        <td>
+          <span class="badge" [class.inactive]="p.status === 'INACTIVE'">{{ p.status }}</span>
+        </td>
+        <td class="row-actions">
+          <button class="secondary" (click)="editProduct(p)" [disabled]="p.status === 'INACTIVE'">Editar</button>
+          <button class="danger" (click)="deactivateProduct(p.code)" [disabled]="p.status === 'INACTIVE'">Desactivar</button>
+        </td>
+      </tr>
+      <tr *ngIf="products.length === 0">
+        <td colspan="8" style="text-align: center;">No hay productos registrados.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>

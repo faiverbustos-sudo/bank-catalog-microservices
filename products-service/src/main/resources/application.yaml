@@ -23,3 +23,11 @@ app:
   rabbitmq:
     exchange: ${APP_RABBITMQ_EXCHANGE:bank.events}
     routing-key: ${APP_RABBITMQ_ROUTING_KEY:product.deactivated}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha

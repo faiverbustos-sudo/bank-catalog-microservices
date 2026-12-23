@@ -8,6 +8,10 @@ import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/products")
@@ -33,17 +37,25 @@ public class ProductController {
         this.deactivateProductUseCase = deactivateProductUseCase;
     }
 
+    @Operation(summary = "Crear un producto bancario")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Producto creado"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos"),
+            @ApiResponse(responseCode = "409", description = "Código de producto duplicado")
+    })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProductResponse create(@Valid @RequestBody ProductRequest request) {
         return ProductResponse.fromDomain(createProductUseCase.create(request.toCreateCommand()));
     }
 
+    @Operation(summary = "Obtiene un producto por código")
     @GetMapping("/{code}")
     public ProductResponse getByCode(@PathVariable String code) {
         return ProductResponse.fromDomain(getProductUseCase.getByCode(code));
     }
 
+    @Operation(summary = "Obtiene la lista de productos")
     @GetMapping
     public PageResult<ProductResponse> list(
             @RequestParam(required = false) ProductType type,
@@ -63,11 +75,13 @@ public class ProductController {
         );
     }
 
+    @Operation(summary = "Actualiza un producto")
     @PutMapping("/{code}")
     public ProductResponse update(@PathVariable String code, @Valid @RequestBody ProductRequest request) {
         return ProductResponse.fromDomain(updateProductUseCase.update(code, request.toUpdateCommand()));
     }
 
+    @Operation(summary = "Desactiva un producto")
     @PatchMapping("/{code}/deactivate")
     public ProductResponse deactivate(@PathVariable String code) {
         return ProductResponse.fromDomain(deactivateProductUseCase.deactivate(code));

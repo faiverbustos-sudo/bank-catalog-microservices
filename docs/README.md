@@ -221,6 +221,8 @@ En Windows PowerShell o CMD puedes usar `mvnw.cmd test`.
 * **Parametrización externa completa** mediante `.env.example` y `docker-compose.yml`.
 * **Validación de instalación en limpio** clonando el repositorio en un directorio aislado y levantando todo desde cero con Docker Compose.
 * **Frontend en Angular http://localhost:4200
+* **Módulo de autenticación y seguridad (Spring Security y JWT) independiente con manejo de usuarios y roles (no integrado con los microservicios)
+* **Documentación de la API con OpenAPI/Swagger en `products-service`. Swagger UI: http://localhost:8081/swagger-ui.html OpenAPI JSON: http://localhost:8081/v3/api-docs
 
 ---
 

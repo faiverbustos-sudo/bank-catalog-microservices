@@ -220,6 +220,7 @@ En Windows PowerShell o CMD puedes usar `mvnw.cmd test`.
 * **Resiliencia y manejo estructurado de errores** en ambos microservicios.
 * **Parametrización externa completa** mediante `.env.example` y `docker-compose.yml`.
 * **Validación de instalación en limpio** clonando el repositorio en un directorio aislado y levantando todo desde cero con Docker Compose.
+* **Frontend en Angular http://localhost:4200
 
 ---
 

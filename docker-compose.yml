@@ -93,6 +93,20 @@ services:
         condition: service_healthy
       products-service:
         condition: service_started
+    
+  bank-frontend:
+    build:
+      context: ./bank-frontend
+      dockerfile: Dockerfile
+    container_name: bank-frontend
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      products-service:
+        condition: service_healthy
+      applications-service:
+        condition: service_healthy
+    restart: unless-stopped
         
 volumes:
   rabbitmq_data:

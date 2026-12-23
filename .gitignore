@@ -23,3 +23,8 @@ node_modules/
 # Logs & coverage
 *.log
 jacoco/
+
+# Claves criptográficas / secretos locales
+*.pem
+*.key
+infra/keys/

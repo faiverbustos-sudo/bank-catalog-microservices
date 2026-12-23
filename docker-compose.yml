@@ -10,7 +10,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${PRODUCTS_DB_USER} -d ${PRODUCTS_DB_NAME}"]
       interval: 5s
-      timeout: 5s
+      timeout: 10s
       retries: 10
 
   postgres-applications:
@@ -24,7 +24,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${APPLICATIONS_DB_USER} -d ${APPLICATIONS_DB_NAME}"]
       interval: 5s
-      timeout: 5s
+      timeout: 10s
       retries: 10
 
   rabbitmq:
@@ -107,6 +107,46 @@ services:
       applications-service:
         condition: service_healthy
     restart: unless-stopped
+  
+  postgres-auth:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME:-auth_db}
+      POSTGRES_USER: ${AUTH_DB_USER:-auth_user}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-auth_pass}
+    ports:
+      - "${AUTH_DB_PORT:-5436}:5432"
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+  
+  auth-service:
+    build:
+      context: ./auth-service
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+    environment:
+      AUTH_DB_URL: jdbc:postgresql://postgres-auth:5432/${AUTH_DB_NAME:-auth_db}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_user}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_pass}
+      JWT_ISSUER: http://auth-service:9000
+      JWT_PRIVATE_KEY_LOCATION: file:/keys/private.pem
+      JWT_PUBLIC_KEY_LOCATION: file:/keys/public.pem
+    ports:
+      - "9000:9000"
+    volumes:
+      - ./infra/keys/auth-service:/keys:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9000/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
         
 volumes:
   rabbitmq_data:
+  postgres_auth_data:

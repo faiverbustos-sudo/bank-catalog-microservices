@@ -1,3 +1,32 @@
+server:
+  port: 9000
+
 spring:
   application:
     name: auth-service
+  datasource:
+    url: ${AUTH_DB_URL:jdbc:postgresql://localhost:5435/auth_db}
+    username: ${AUTH_DB_USER:auth_user}
+    password: ${AUTH_DB_PASSWORD:auth_pass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+security:
+  jwt:
+    issuer: ${JWT_ISSUER:http://auth-service:9000}
+    access-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
+    refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:7}
+    key-id: ${JWT_KEY_ID:auth-rs256-2026-01}
+    private-key-location: ${JWT_PRIVATE_KEY_LOCATION:file:/keys/private.pem}
+    public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:/keys/public.pem}
